@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бібліотека Ліцею | Інформаційно-ресурсний центр</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+</head>
+<body>
+
+    <!-- Адаптивна навігація -->
+    <header class="header">
+        <div class="container header__container">
+            <a href="#home" class="logo" data-target="home">
+                <span class="logo__icon">📚</span>
+                <div class="logo__text">
+                    <strong>ЛіцейНавігатор</strong>
+                    <small>Бібліотечний простір</small>
+                </div>
+            </a>
+
+            <nav class="nav" id="navMenu">
+                <ul class="nav__list">
+                    <li><a href="#home" class="nav__link active" data-target="home">Головна</a></li>
+                    <li><a href="#catalog" class="nav__link" data-target="catalog">Каталог</a></li>
+                    <li><a href="#new-arrivals" class="nav__link" data-target="new-arrivals">Новинки</a></li>
+                    <li><a href="#events" class="nav__link" data-target="events">Події</a></li>
+                    <li><a href="#booking" class="nav__link" data-target="booking">Бронювання</a></li>
+                </ul>
+                <div class="nav__actions">
+                    <button class="btn btn--outline" id="openLoginBtn">Вхід</button>
+                    <button class="btn btn--primary" id="openRegisterBtn">Реєстрація</button>
+                </div>
+            </nav>
+
+            <button class="burger" id="burgerBtn" aria-label="Відкрити меню">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- 1. ГОЛОВНА СТОРІНКА -->
+        <section id="home" class="page-section active">
+            <div class="hero">
+                <div class="container hero__grid">
+                    <div class="hero__content">
+                        <span class="badge">Навчальний рік 2026–2027</span>
+                        <h1>Твій простір знань, досліджень та натхнення</h1>
+                        <p>Понад 15 000 підручників, художньої літератури, наукових журналів та доступ до електронних архівів. Бронюй книги онлайн та відвідуй літературні зустрічі.</p>
+                        <div class="hero__btns">
+                            <button class="btn btn--primary btn--lg" data-target="catalog">Перейти до каталогу</button>
+                            <button class="btn btn--secondary btn--lg" data-target="booking">Забронювати місце в читальні</button>
+                        </div>
+                    </div>
+                    <div class="hero__stats">
+                        <div class="stat-card">
+                            <strong>15 400+</strong>
+                            <span>Примірників у фонді</span>
+                        </div>
+                        <div class="stat-card">
+                            <strong>1 200+</strong>
+                            <span>Електронних посібників</span>
+                        </div>
+                        <div class="stat-card">
+                            <strong>08:30 – 17:30</strong>
+                            <span>Графік роботи (Пн–Пт)</span>
+                        </div>
+                        <div class="stat-card">
+                            <strong>Wi-Fi & Коворкінг</strong>
+                            <span>Зона для підготовки до НМТ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Новинки бібліотеки (тільки де Новинка = "Так") -->
+            <div class="container section-block">
+                <div class="section-header">
+                    <div>
+                        <span class="section-eyebrow">Свіжі надходження</span>
+                        <h2>Новинки бібліотеки</h2>
+                    </div>
+                    <a href="#new-arrivals" class="link-arrow" data-target="new-arrivals">Дивитись усі новинки →</a>
+                </div>
+                <div class="books-grid" id="homeNewArrivalsGrid">
+                    <div class="catalog-state">
+                        <div class="loader"></div>
+                        <p>Завантаження новинок...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. КАТАЛОГ -->
+        <section id="catalog" class="page-section">
+            <div class="container section-block">
+                <div class="section-header">
+                    <div>
+                        <h1>Електронний каталог</h1>
+                        <p class="subtitle">Актуальний фонд ліцейної бібліотеки (синхронізовано з Google Таблицею)</p>
+                    </div>
+                    <button class="btn btn--outline btn--sm" id="refreshCatalogBtn" title="Оновити дані з таблиці">↻ Оновити фонд</button>
+                </div>
+
+                <div class="filter-bar filter-bar--catalog">
+                    <input type="text" id="searchInput" class="input" placeholder="Пошук за назвою книги або автором...">
+                    <select id="genreFilter" class="select">
+                        <option value="all">Усі жанри та розділи</option>
+                    </select>
+                    <select id="statusFilter" class="select">
+                        <option value="all">Усі статуси</option>
+                        <option value="available">В наявності</option>
+                        <option value="unavailable">На руках / Немає в наявності</option>
+                    </select>
+                </div>
+
+                <div class="catalog-meta" id="catalogMeta">Завантаження каталогу...</div>
+                <div class="books-grid" id="catalogGrid"></div>
+            </div>
+        </section>
+
+        <!-- 3. НОВИНКИ БІБЛІОТЕКИ -->
+        <section id="new-arrivals" class="page-section">
+            <div class="container section-block">
+                <div class="section-header">
+                    <div>
+                        <span class="section-eyebrow">Оновлення фонду</span>
+                        <h1>Новинки бібліотеки</h1>
+                        <p class="subtitle">Книги з позначкою «Новинка», які надійшли до фонду</p>
+                    </div>
+                    <button class="btn btn--outline btn--sm" id="refreshNewArrivalsBtn">↻ Оновити</button>
+                </div>
+
+                <div class="catalog-meta" id="newArrivalsMeta">Завантаження новинок...</div>
+                <div class="books-grid" id="newArrivalsGrid"></div>
+            </div>
+        </section>
+
+        <!-- 4. ПОДІЇ (АФІША З GOOGLE SHEETS) -->
+        <section id="events" class="page-section">
+            <div class="container section-block">
+                <div class="section-header">
+                    <div>
+                        <span class="section-eyebrow">Культурний простір</span>
+                        <h1>Афіша подій бібліотеки</h1>
+                        <p class="subtitle">Літературні вечори, воркшопи, презентації книг та зустрічі читацького клубу</p>
+                    </div>
+                    <button class="btn btn--outline btn--sm" id="refreshEventsBtn">↻ Оновити афішу</button>
+                </div>
+
+                <div class="catalog-meta" id="eventsMeta">Завантаження афіші подій...</div>
+                <div class="poster-grid" id="eventsGrid"></div>
+            </div>
+        </section>
+
+        <!-- 5. БРОНЮВАННЯ МІСЦЯ / ЗАГАЛЬНА ЗАЯВКА -->
+        <section id="booking" class="page-section">
+            <div class="container section-block">
+                <div class="booking-wrapper">
+                    <div class="booking-info">
+                        <h1>Бронювання книг та робочих місць</h1>
+                        <p>Заповніть форму, щоб зарезервувати книгу або місце у медіатеці. Замовлення зберігається за вами протягом <strong>3 навчальних днів</strong>.</p>
+                        <ul class="info-list">
+                            <li>✓ Видача книг здійснюється за учнівським квитком або QR-квитком</li>
+                            <li>✓ Максимальна кількість книг на одного читача — 5 примірників</li>
+                            <li>✓ Термін користування художньою літературою — 30 днів</li>
+                        </ul>
+                    </div>
+
+                    <form class="form-card" id="bookingForm">
+                        <h3>Оформити заявку</h3>
+                        <div class="form-group">
+                            <label for="bookingType">Тип бронювання</label>
+                            <select id="bookingType" class="select" required>
+                                <option value="book">Бронювання книги</option>
+                                <option value="seat">Місце в читальній залі / ПК</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="bookTitleInput">Назва книги або номер столу</label>
+                            <input type="text" id="bookTitleInput" class="input" placeholder="Наприклад: Тигролови, І. Багряний" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="studentName">Прізвище та ім'я</label>
+                                <input type="text" id="studentName" class="input" placeholder="Шевченко Тарас" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="studentClass">Клас / Посада</label>
+                                <input type="text" id="studentClass" class="input" placeholder="10-А або Вчитель" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="pickupDate">Бажана дата візиту</label>
+                            <input type="date" id="pickupDate" class="input" required>
+                        </div>
+                        <button type="submit" class="btn btn--primary btn--full">Підтвердити бронювання</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- МОДАЛЬНЕ ВІКНО: РЕЄСТРАЦІЯ ТА ВХІД -->
+    <div class="modal" id="authModal">
+        <div class="modal__overlay" id="closeModalOverlay"></div>
+        <div class="modal__content">
+            <button class="modal__close" id="closeModalBtn">×</button>
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-auth="register">Реєстрація читача</button>
+                <button class="auth-tab" data-auth="login">Вхід у кабінет</button>
+            </div>
+
+            <form id="registerForm" class="auth-form active">
+                <p class="auth-desc">Створіть електронний читацький формуляр та QR-квиток. Дані передаються у Google Форму Readers.</p>
+                <div class="form-group">
+                    <label for="regFullName">Прізвище, ім'я, по батькові</label>
+                    <input type="text" id="regFullName" class="input" placeholder="Косач Лариса Петрівна" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="regRole">Роль у ліцеї</label>
+                        <select id="regRole" class="select">
+                            <option>Учень / Учениця</option>
+                            <option>Вчитель</option>
+                            <option>Працівник ліцею</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="regClass">Клас (для учнів)</label>
+                        <input type="text" id="regClass" class="input" placeholder="11-Б">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="regEmail">Електронна пошта</label>
+                    <input type="email" id="regEmail" class="input" placeholder="name@lyceum.edu.ua" required>
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Пароль</label>
+                    <input type="password" id="regPassword" class="input" placeholder="Мінімум 6 символів" required>
+                </div>
+                <button type="submit" class="btn btn--primary btn--full">Зареєструватися та створити квиток</button>
+            </form>
+
+            <form id="loginForm" class="auth-form">
+                <p class="auth-desc">Увійдіть за допомогою номера читацького квитка або email.</p>
+                <div class="form-group">
+                    <label for="loginIdentifier">Email або номер читацького квитка</label>
+                    <input type="text" id="loginIdentifier" class="input" placeholder="name@lyceum.edu.ua або LYC-123456" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Пароль</label>
+                    <input type="password" id="loginPassword" class="input" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn--primary btn--full">Увійти</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: ЕЛЕКТРОННИЙ ЧИТАЦЬКИЙ КВИТОК -->
+    <div class="modal" id="ticketModal">
+        <div class="modal__overlay" id="closeTicketOverlay"></div>
+        <div class="modal__content modal__content--wide">
+            <button class="modal__close" id="closeTicketBtn">×</button>
+            <h3>Електронний читацький квиток</h3>
+            <p class="auth-desc" id="ticketVerifyStatus">Перевіряємо передачу даних у Google Таблицю...</p>
+
+            <div class="reader-card" id="readerCardExport">
+                <div class="reader-card__top">
+                    <div>
+                        <span class="reader-card__org">Бібліотека Ліцею</span>
+                        <h4 id="ticketName">—</h4>
+                        <p id="ticketMeta">Клас: — • Email: —</p>
+                    </div>
+                    <div class="reader-card__qr" id="ticketQr"></div>
+                </div>
+                <div class="reader-card__bottom">
+                    <span>№ квитка: <strong id="ticketNumber">LYC-000000</strong></span>
+                    <span class="badge">Активний</span>
+                </div>
+            </div>
+
+            <div class="modal__actions">
+                <button class="btn btn--primary" id="downloadTicketPngBtn">Завантажити PNG</button>
+                <button class="btn btn--outline" id="verifySheetBtn">Перевірити в таблиці</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: БРОНЮВАННЯ КНИГИ -->
+    <div class="modal" id="bookModal">
+        <div class="modal__overlay" id="closeBookOverlay"></div>
+        <div class="modal__content">
+            <button class="modal__close" id="closeBookBtn">×</button>
+            <h3>Бронювання книги</h3>
+            <form id="bookOrderForm">
+                <div class="form-group">
+                    <label for="orderBookId">ID книги</label>
+                    <input type="text" id="orderBookId" class="input" readonly required>
+                </div>
+                <div class="form-group">
+                    <label for="orderBookTitle">Назва книги</label>
+                    <input type="text" id="orderBookTitle" class="input" readonly required>
+                </div>
+                <div class="form-group">
+                    <label for="orderReaderName">ПІБ читача</label>
+                    <input type="text" id="orderReaderName" class="input" placeholder="Прізвище та ім'я" required>
+                </div>
+                <div class="form-group">
+                    <label for="orderTicketId">Номер читацького квитка</label>
+                    <input type="text" id="orderTicketId" class="input" placeholder="LYC-123456" required>
+                </div>
+                <div class="form-group">
+                    <label for="orderDate">Бажана дата отримання</label>
+                    <input type="date" id="orderDate" class="input" required>
+                </div>
+                <button type="submit" class="btn btn--primary btn--full">Підтвердити бронювання</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Сповіщення (Toast) -->
+    <div id="toast" class="toast">Повідомлення</div>
+
+    <!-- Футер -->
+    <footer class="footer">
+        <div class="container footer__grid">
+            <div>
+                <strong>ЛіцейНавігатор</strong>
+                <p>Інформаційно-бібліотечний центр ліцею. Відкритий простір для навчання, читання та розвитку.</p>
+            </div>
+            <div>
+                <h4>Контакти</h4>
+                <p>2 поверх, кабінет №214</p>
+                <p>Email: library@lyceum.edu.ua</p>
+            </div>
+            <div>
+                <h4>Графік роботи</h4>
+                <p>Пн – Пт: 08:30 – 17:30</p>
+                <p>Сб – Нд: Вихідний</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
