@@ -48,8 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
         navLinks.forEach(link => {
             link.classList.toggle('active', link.dataset.target === targetId);
         });
-        // Закриваємо мобільне меню при переході
-        if (navMenu) navMenu.classList.remove('active');
+        // У style.css мобільне меню відкривається через клас .open
+        if (navMenu) navMenu.classList.remove('open');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -61,45 +61,36 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Бургер-меню для телефонів
+    // Бургер-меню для мобільних екранів
     if (burgerBtn && navMenu) {
         burgerBtn.addEventListener('click', () => {
-            navMenu.classList.toggle('active');
+            navMenu.classList.toggle('open');
         });
     }
 
-    // 3. УПРАВЛІННЯ МОДАЛЬНИМИ ВІКНАМИ
+    // 3. МОДАЛЬНІ ВІКНА (у style.css відкриваються через клас .open)
     const authModal = document.getElementById('authModal');
     const ticketModal = document.getElementById('ticketModal');
     const bookModal = document.getElementById('bookModal');
 
     function openModal(modal) {
-        if (modal) modal.classList.add('active');
+        if (modal) modal.classList.add('open');
     }
 
     function closeModal(modal) {
-        if (modal) modal.classList.remove('active');
+        if (modal) modal.classList.remove('open');
     }
 
-    // Кнопки відкриття Входу / Реєстрації
-    const openLoginBtn = document.getElementById('openLoginBtn');
-    const openRegisterBtn = document.getElementById('openRegisterBtn');
+    document.getElementById('openLoginBtn')?.addEventListener('click', () => {
+        openModal(authModal);
+        switchAuthTab('login');
+    });
 
-    if (openLoginBtn) {
-        openLoginBtn.addEventListener('click', () => {
-            openModal(authModal);
-            switchAuthTab('login');
-        });
-    }
+    document.getElementById('openRegisterBtn')?.addEventListener('click', () => {
+        openModal(authModal);
+        switchAuthTab('register');
+    });
 
-    if (openRegisterBtn) {
-        openRegisterBtn.addEventListener('click', () => {
-            openModal(authModal);
-            switchAuthTab('register');
-        });
-    }
-
-    // Закриття модалок по хрестику та фону
     document.getElementById('closeModalBtn')?.addEventListener('click', () => closeModal(authModal));
     document.getElementById('closeModalOverlay')?.addEventListener('click', () => closeModal(authModal));
 
@@ -109,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('closeBookBtn')?.addEventListener('click', () => closeModal(bookModal));
     document.getElementById('closeBookOverlay')?.addEventListener('click', () => closeModal(bookModal));
 
-    // Перемикання вкладок у вікні авторизації (Реєстрація / Вхід)
+    // Вкладки у вікні авторизації (.active згідно зі style.css)
     const authTabs = document.querySelectorAll('.auth-tab');
     const registerForm = document.getElementById('registerForm');
     const loginForm = document.getElementById('loginForm');
@@ -128,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tab.addEventListener('click', () => switchAuthTab(tab.dataset.auth));
     });
 
-    // 4. ВІДПРАВКА ДАНИХ У GOOGLE ФОРМУ (У фоновому режимі)
+    // 4. ВІДПРАВКА ДАНИХ У GOOGLE ФОРМУ
     async function submitToGoogleForm(actionUrl, dataObj) {
         const formData = new URLSearchParams();
         for (const [key, value] of Object.entries(dataObj)) {
@@ -143,12 +134,31 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             return true;
         } catch (err) {
-            console.error('Помилка відправки у Google Форму:', err);
+            console.error('Помилка відправки:', err);
             return false;
         }
     }
 
-    // 5. РЕЄСТРАЦІЯ ЧИТАЧА ТА ГЕНЕРАЦІЯ QR-КВИТКА
+    // Відображення електронного читацького квитка
+    function renderTicket(reader) {
+        document.getElementById('ticketName').textContent = reader.fullName;
+        document.getElementById('ticketMeta').textContent = `Клас/Роль: ${reader.classVal} • Email: ${reader.email}`;
+        document.getElementById('ticketNumber').textContent = reader.ticketId;
+        document.getElementById('ticketVerifyStatus').textContent = 'Дані передано до реєстру бібліотеки Readers.';
+
+        const qrContainer = document.getElementById('ticketQr');
+        qrContainer.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+            new QRCode(qrContainer, {
+                text: `${reader.ticketId} | ${reader.fullName}`,
+                width: 96,
+                height: 96
+            });
+        }
+        openModal(ticketModal);
+    }
+
+    // 5. РЕЄСТРАЦІЯ ЧИТАЧА
     if (registerForm) {
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -157,9 +167,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const role = document.getElementById('regRole').value;
             const classVal = document.getElementById('regClass').value.trim() || role;
             const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
             const ticketId = 'LYC-' + Math.floor(100000 + Math.random() * 900000);
 
-            // Відправляємо в Google Form Readers
             const cfg = FORMS_CONFIG.readers;
             await submitToGoogleForm(cfg.actionUrl, {
                 [cfg.fields.ticketId]: ticketId,
@@ -168,49 +178,59 @@ document.addEventListener('DOMContentLoaded', () => {
                 [cfg.fields.email]: email
             });
 
-            // Заповнюємо картку квитка
-            document.getElementById('ticketName').textContent = fullName;
-            document.getElementById('ticketMeta').textContent = `Клас/Роль: ${classVal} • Email: ${email}`;
-            document.getElementById('ticketNumber').textContent = ticketId;
-            document.getElementById('ticketVerifyStatus').textContent = 'Дані успішно надіслано до реєстру бібліотеки!';
-
-            // Генеруємо QR-код
-            const qrContainer = document.getElementById('ticketQr');
-            qrContainer.innerHTML = '';
-            if (typeof QRCode !== 'undefined') {
-                new QRCode(qrContainer, {
-                    text: `${ticketId} | ${fullName}`,
-                    width: 96,
-                    height: 96
-                });
-            }
+            const readerData = { ticketId, fullName, classVal, email, password };
+            localStorage.setItem('lyceum_reader', JSON.stringify(readerData));
 
             closeModal(authModal);
-            openModal(ticketModal);
+            renderTicket(readerData);
             showToast('Читацький квиток створено!');
             registerForm.reset();
         });
     }
 
-    // Завантаження квитка у PNG
-    const downloadTicketPngBtn = document.getElementById('downloadTicketPngBtn');
-    if (downloadTicketPngBtn) {
-        downloadTicketPngBtn.addEventListener('click', () => {
-            const card = document.getElementById('readerCardExport');
-            if (typeof html2canvas !== 'undefined' && card) {
-                html2canvas(card, { scale: 2 }).then(canvas => {
-                    const link = document.createElement('a');
-                    link.download = `${document.getElementById('ticketNumber').textContent}.png`;
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                });
+    // ВХІД У КАБІНЕТ (відкриває збережений квиток)
+    if (loginForm) {
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const identifier = document.getElementById('loginIdentifier').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            const saved = JSON.parse(localStorage.getItem('lyceum_reader') || 'null');
+
+            if (saved && (saved.email.toLowerCase() === identifier || saved.ticketId.toLowerCase() === identifier) && saved.password === password) {
+                closeModal(authModal);
+                renderTicket(saved);
+                showToast(`Вітаємо, ${saved.fullName}!`);
             } else {
-                showToast('Бібліотека експорту ще завантажується...');
+                showToast('Користувача не знайдено на цьому пристрої або невірний пароль.');
             }
         });
     }
 
-    // 6. ОБРОБКА ФОРМИ БРОНЮВАННЯ НА СТОРІНЦІ "БРОНЮВАННЯ"
+    // Завантаження квитка у PNG
+    document.getElementById('downloadTicketPngBtn')?.addEventListener('click', () => {
+        const card = document.getElementById('readerCardExport');
+        if (typeof html2canvas !== 'undefined' && card) {
+            html2canvas(card, { scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `${document.getElementById('ticketNumber').textContent}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        } else {
+            showToast('Зачекайте, бібліотека експорту завантажується...');
+        }
+    });
+
+    // Кнопка "Перевірити в таблиці"
+    document.getElementById('verifySheetBtn')?.addEventListener('click', () => {
+        if (FORMS_CONFIG.readers.verifyCsvUrl) {
+            window.open(FORMS_CONFIG.readers.verifyCsvUrl, '_blank');
+        } else {
+            showToast('Запис успішно відправлено у Google Форму Readers.');
+        }
+    });
+
+    // 6. ЗАГАЛЬНА ФОРМА БРОНЮВАННЯ (розділ "Бронювання")
     const bookingForm = document.getElementById('bookingForm');
     if (bookingForm) {
         bookingForm.addEventListener('submit', async (e) => {
@@ -222,14 +242,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const cfg = FORMS_CONFIG.bookings;
             await submitToGoogleForm(cfg.actionUrl, {
-                [cfg.fields.bookId]: 'MANUAL-' + date,
+                [cfg.fields.bookId]: 'SITE-' + date,
                 [cfg.fields.bookTitle]: title,
                 [cfg.fields.readerName]: `${name} (${studentClass})`,
-                [cfg.fields.ticketId]: 'Заявка з сайту'
+                [cfg.fields.ticketId]: 'Заявка з форми'
             });
 
             showToast('Заявку на бронювання успішно надіслано!');
             bookingForm.reset();
+        });
+    }
+
+    // 7. МОДАЛЬНА ФОРМА БРОНЮВАННЯ КОНКРЕТНОЇ КНИГИ
+    const bookOrderForm = document.getElementById('bookOrderForm');
+    if (bookOrderForm) {
+        bookOrderForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cfg = FORMS_CONFIG.bookings;
+            await submitToGoogleForm(cfg.actionUrl, {
+                [cfg.fields.bookId]: document.getElementById('orderBookId').value,
+                [cfg.fields.bookTitle]: document.getElementById('orderBookTitle').value,
+                [cfg.fields.readerName]: document.getElementById('orderReaderName').value.trim(),
+                [cfg.fields.ticketId]: document.getElementById('orderTicketId').value.trim()
+            });
+
+            closeModal(bookModal);
+            showToast('Книгу успішно заброньовано!');
+            bookOrderForm.reset();
         });
     }
 });
