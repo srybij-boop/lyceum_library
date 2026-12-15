@@ -154,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
         d.textContent = str || '';
         return d.innerHTML;
     }
+
     function normalizeImageUrl(rawUrl) {
         const url = String(rawUrl || '').trim();
         if (!url) return '';
@@ -218,6 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 statusLower.includes('видано') ||
                 statusLower.includes('на руках') ||
                 statusLower.includes('зайнято') ||
+                statusLower.includes('заброньован') ||
                 statusLower === 'false' ||
                 statusLower === '0' ||
                 (!isNaN(count) && count <= 0)
@@ -234,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 genre,
                 isAvailable,
                 statusText,
-                cover: getField(obj, ['обкладинка', 'зображення', 'фото', 'cover', 'image', 'img']),
+                cover: getField(obj, ['обкладинка', 'url_обкладинки', 'зображення', 'фото', 'cover', 'image', 'img']),
                 description: getField(obj, ['опис', 'анотація', 'description', 'about']),
                 year: getField(obj, ['рік', 'year']),
                 isNew,
@@ -243,44 +245,29 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-   function createBookCardHTML(book) {
+    function createBookCardHTML(book) {
         const coverUrl = normalizeImageUrl(book.cover);
+        const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(String(book.color || '')) ? book.color : '#1f4e43';
+        const safeTitle = escapeHTML(book.title);
+        const safeYear = String(book.year || '').trim();
+        const safeDesc = String(book.description || '').trim();
+
         const coverImg = /^https?:\/\//i.test(coverUrl)
-            ? `<img src="${escapeHTML(coverUrl)}" alt="${escapeHTML(book.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">`
+            ? `<img src="${escapeHTML(coverUrl)}" alt="${safeTitle}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">`
             : '';
-        const badge = book.isNew ? `<span class="book-card__new-badge">Новинка</span>` : '';
+        const badge = book.isNew ? '<span class="book-card__new-badge">Новинка</span>' : '';
         const btn = book.isAvailable
-            ? `<button class="btn btn--sm btn--primary book-btn" data-book-id="${escapeHTML(String(book.id))}" data-book-title="${escapeHTML(book.title)}">Забронювати</button>`
-            : `<button class="btn btn--sm btn--outline" disabled aria-disabled="true">Недоступна</button>`;
+            ? `<button type="button" class="btn btn--sm btn--primary book-btn" data-book-id="${escapeHTML(String(book.id))}" data-book-title="${safeTitle}">Забронювати</button>`
+            : '<button type="button" class="btn btn--sm btn--outline" disabled aria-disabled="true">Недоступна</button>';
 
         return `
             <article class="book-card">
-                <div class="book-card__cover" style="background-color:${book.color};">${badge}${coverImg}<span>${escapeHTML(book.genre)}</span></div>
+                <div class="book-card__cover" style="background-color:${safeColor};">${badge}${coverImg}<span>${escapeHTML(book.genre)}</span></div>
                 <div class="book-card__body">
-                    <span class="book-card__tag">${escapeHTML(book.genre)}${book.year ? ` (${escapeHTML(book.year)})` : ''}</span>
-                    <h3>${escapeHTML(book.title)}</h3>
+                    <span class="book-card__tag">${escapeHTML(book.genre)}${safeYear ? ` (${escapeHTML(safeYear)})` : ''}</span>
+                    <h3>${safeTitle}</h3>
                     <p class="book-card__author">${escapeHTML(book.author)}</p>
-                    ${book.description ? `<p class="book-card__desc">${escapeHTML(book.description)}</p>` : ''}
-                    <div class="book-card__footer">
-                        <span class="status ${book.isAvailable ? 'status--available' : 'status--busy'}">${escapeHTML(book.statusText)}</span>
-                        ${btn}
-                    </div>
-                </div>
-            </article>`;
-    }
-        const badge = book.isNew ? `<span class="book-card__new-badge">Новинка</span>` : '';
-        const btn = book.isAvailable
-            ? `<button class="btn btn--sm btn--primary book-btn" data-book-id="${escapeHTML(String(book.id))}" data-book-title="${escapeHTML(book.title)}">Забронювати</button>`
-            : `<button class="btn btn--sm btn--outline" disabled aria-disabled="true">Недоступна</button>`;
-
-        return `
-            <article class="book-card">
-                <div class="book-card__cover" style="background-color:${book.color};">${badge}${coverImg}<span>${escapeHTML(book.genre)}</span></div>
-                <div class="book-card__body">
-                    <span class="book-card__tag">${escapeHTML(book.genre)}${book.year ? ` (${escapeHTML(book.year)})` : ''}</span>
-                    <h3>${escapeHTML(book.title)}</h3>
-                    <p class="book-card__author">${escapeHTML(book.author)}</p>
-                    ${book.description ? `<p class="book-card__desc">${escapeHTML(book.description)}</p>` : ''}
+                    ${safeDesc ? `<p class="book-card__desc">${escapeHTML(safeDesc)}</p>` : ''}
                     <div class="book-card__footer">
                         <span class="status ${book.isAvailable ? 'status--available' : 'status--busy'}">${escapeHTML(book.statusText)}</span>
                         ${btn}
@@ -292,9 +279,18 @@ document.addEventListener('DOMContentLoaded', () => {
     function populateGenreFilter(books) {
         if (!genreFilter) return;
         const prev = genreFilter.value;
-        const genres = [...new Set(books.map(b => b.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'uk'));
+        const seen = new Map();
+
+        books.forEach((b) => {
+            const clean = String(b.genre || '').trim().replace(/\s+/g, ' ');
+            if (!clean) return;
+            const key = clean.toLowerCase();
+            if (!seen.has(key)) seen.set(key, clean);
+        });
+
+        const genres = [...seen.values()].sort((a, b) => a.localeCompare(b, 'uk'));
         genreFilter.innerHTML = '<option value="all">Усі жанри та розділи</option>';
-        genres.forEach(g => {
+        genres.forEach((g) => {
             const opt = document.createElement('option');
             opt.value = g;
             opt.textContent = g;
@@ -318,13 +314,13 @@ document.addEventListener('DOMContentLoaded', () => {
         catalogMeta.textContent = `Знайдено видань: ${filtered.length} із ${allBooks.length}`;
         catalogGrid.innerHTML = filtered.length
             ? filtered.map(createBookCardHTML).join('')
-            : `<div class="catalog-state"><h3>Книг за запитом не знайдено</h3></div>`;
+            : '<div class="catalog-state"><h3>Книг за запитом не знайдено</h3></div>';
     }
 
     function renderNewArrivals(books) {
         const newBooks = books.filter(b => b.isNew);
         if (newArrivalsMeta) newArrivalsMeta.textContent = `Нових надходжень: ${newBooks.length}`;
-        const empty = `<div class="catalog-state"><h3>Наразі новинок немає</h3></div>`;
+        const empty = '<div class="catalog-state"><h3>Наразі новинок немає</h3></div>';
         if (newArrivalsGrid) newArrivalsGrid.innerHTML = newBooks.length ? newBooks.map(createBookCardHTML).join('') : empty;
         if (homeNewArrivalsGrid) {
             const top = newBooks.slice(0, 4);
@@ -333,11 +329,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadBooksFromSheet() {
-        if (catalogGrid) catalogGrid.innerHTML = `<div class="catalog-state"><div class="loader"></div><p>Завантаження каталогу...</p></div>`;
+        if (catalogGrid) catalogGrid.innerHTML = '<div class="catalog-state"><div class="loader"></div><p>Завантаження каталогу...</p></div>';
         if (catalogMeta) catalogMeta.textContent = 'Синхронізація...';
 
         try {
-            const res = await fetch(`${BOOKS_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' });
+            const sep = BOOKS_CSV_URL.includes('?') ? '&' : '?';
+            const res = await fetch(`${BOOKS_CSV_URL}${sep}t=${Date.now()}`, { cache: 'no-store' });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const text = await res.text();
             if (/<!doctype html>|<html/i.test(text)) throw new Error('Отримано HTML замість CSV');
@@ -357,10 +354,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadEventsFromSheet() {
         if (!eventsGrid) return;
-        eventsGrid.innerHTML = `<div class="catalog-state"><div class="loader"></div><p>Завантаження афіші...</p></div>`;
+        eventsGrid.innerHTML = '<div class="catalog-state"><div class="loader"></div><p>Завантаження афіші...</p></div>';
 
         try {
-            const res = await fetch(`${EVENTS_CSV_URL}&t=${Date.now()}`, { cache: 'no-store' });
+            const sep = EVENTS_CSV_URL.includes('?') ? '&' : '?';
+            const res = await fetch(`${EVENTS_CSV_URL}${sep}t=${Date.now()}`, { cache: 'no-store' });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const rows = parseCSV(await res.text());
             const headers = (rows[0] || []).map(h => h.replace(/^\uFEFF/, '').trim());
@@ -373,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     time: getField(obj, ['час', 'time']) || '',
                     place: getField(obj, ['місце', 'локація', 'place']) || 'Читальна зала',
                     description: getField(obj, ['опис', 'анонс', 'description']) || '',
-                    banner: getField(obj, ['банер', 'зображення', 'banner', 'image']),
+                    banner: normalizeImageUrl(getField(obj, ['банер', 'зображення', 'banner', 'image'])),
                     gradient: eventGradients[(idx + 1) % eventGradients.length]
                 };
             });
@@ -382,7 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
             eventsGrid.innerHTML = events.length ? events.map(ev => `
                 <article class="poster-card">
                     <div class="poster-card__banner" style="background:${ev.gradient};">
-                        ${ev.banner && ev.banner.startsWith('http') ? `<img src="${escapeHTML(ev.banner)}" alt="${escapeHTML(ev.title)}" loading="lazy" onerror="this.remove()">` : ''}
+                        ${ev.banner ? `<img src="${escapeHTML(ev.banner)}" alt="${escapeHTML(ev.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
                         <span class="poster-card__date-badge">📅 ${escapeHTML(ev.date)}</span>
                         <span class="poster-card__place-pill">📍 ${escapeHTML(ev.place)}</span>
                     </div>
@@ -391,10 +389,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h3 class="poster-card__title">${escapeHTML(ev.title)}</h3>
                         <p class="poster-card__desc">${escapeHTML(ev.description)}</p>
                         <div class="poster-card__footer">
-                            <button class="btn btn--primary btn--sm event-reg-btn" data-event="${escapeHTML(ev.title)}">Записатися на подію</button>
+                            <button type="button" class="btn btn--primary btn--sm event-reg-btn" data-event="${escapeHTML(ev.title)}">Записатися на подію</button>
                         </div>
                     </div>
-                </article>`).join('') : `<div class="catalog-state"><h3>Подій немає</h3></div>`;
+                </article>`).join('') : '<div class="catalog-state"><h3>Подій немає</h3></div>';
         } catch (err) {
             console.error('Events error:', err);
             eventsGrid.innerHTML = `<div class="catalog-state"><h3>Помилка завантаження афіші</h3><p>${escapeHTML(err.message)}</p></div>`;
@@ -433,7 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ticketMeta').textContent = `Клас: ${className || '—'} • ${email}`;
         document.getElementById('ticketNumber').textContent = ticketId;
 
-       renderQrCode(document.getElementById('ticketQr'), JSON.stringify({ ticketId, fullName, email }));
+        renderQrCode(document.getElementById('ticketQr'), JSON.stringify({ ticketId, fullName, email }));
         document.getElementById('ticketVerifyStatus').textContent = 'Дані надіслано у форму Readers. Перевірте появу рядка в таблиці.';
 
         authModal?.classList.remove('open');
