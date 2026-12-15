@@ -154,6 +154,49 @@ document.addEventListener('DOMContentLoaded', () => {
         d.textContent = str || '';
         return d.innerHTML;
     }
+    function normalizeImageUrl(rawUrl) {
+        const url = String(rawUrl || '').trim();
+        if (!url) return '';
+
+        const driveFileMatch = url.match(/drive\.google\.com\/file\/d\/([^/]+)/i);
+        if (driveFileMatch) {
+            return `https://drive.google.com/thumbnail?id=${driveFileMatch[1]}&sz=w600`;
+        }
+
+        const driveOpenMatch = url.match(/[?&]id=([^&]+)/i);
+        if (url.includes('drive.google.com') && driveOpenMatch) {
+            return `https://drive.google.com/thumbnail?id=${driveOpenMatch[1]}&sz=w600`;
+        }
+
+        return url;
+    }
+
+    function renderQrCode(container, payloadText) {
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (typeof QRCode !== 'undefined') {
+            try {
+                new QRCode(container, {
+                    text: payloadText,
+                    width: 96,
+                    height: 96,
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                return;
+            } catch (err) {
+                console.warn('QRCode lib fallback:', err);
+            }
+        }
+
+        const img = document.createElement('img');
+        img.width = 96;
+        img.height = 96;
+        img.alt = 'QR-код квитка';
+        img.crossOrigin = 'anonymous';
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(payloadText)}`;
+        container.appendChild(img);
+    }
 
     function mapRowsToBooks(rows) {
         if (rows.length < 2) return [];
@@ -200,9 +243,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function createBookCardHTML(book) {
-        const coverImg = book.cover && book.cover.startsWith('http')
-            ? `<img src="${escapeHTML(book.cover)}" alt="${escapeHTML(book.title)}" loading="lazy" onerror="this.remove()">` : '';
+   function createBookCardHTML(book) {
+        const coverUrl = normalizeImageUrl(book.cover);
+        const coverImg = /^https?:\/\//i.test(coverUrl)
+            ? `<img src="${escapeHTML(coverUrl)}" alt="${escapeHTML(book.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">`
+            : '';
+        const badge = book.isNew ? `<span class="book-card__new-badge">Новинка</span>` : '';
+        const btn = book.isAvailable
+            ? `<button class="btn btn--sm btn--primary book-btn" data-book-id="${escapeHTML(String(book.id))}" data-book-title="${escapeHTML(book.title)}">Забронювати</button>`
+            : `<button class="btn btn--sm btn--outline" disabled aria-disabled="true">Недоступна</button>`;
+
+        return `
+            <article class="book-card">
+                <div class="book-card__cover" style="background-color:${book.color};">${badge}${coverImg}<span>${escapeHTML(book.genre)}</span></div>
+                <div class="book-card__body">
+                    <span class="book-card__tag">${escapeHTML(book.genre)}${book.year ? ` (${escapeHTML(book.year)})` : ''}</span>
+                    <h3>${escapeHTML(book.title)}</h3>
+                    <p class="book-card__author">${escapeHTML(book.author)}</p>
+                    ${book.description ? `<p class="book-card__desc">${escapeHTML(book.description)}</p>` : ''}
+                    <div class="book-card__footer">
+                        <span class="status ${book.isAvailable ? 'status--available' : 'status--busy'}">${escapeHTML(book.statusText)}</span>
+                        ${btn}
+                    </div>
+                </div>
+            </article>`;
+    }
         const badge = book.isNew ? `<span class="book-card__new-badge">Новинка</span>` : '';
         const btn = book.isAvailable
             ? `<button class="btn btn--sm btn--primary book-btn" data-book-id="${escapeHTML(String(book.id))}" data-book-title="${escapeHTML(book.title)}">Забронювати</button>`
@@ -368,11 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ticketMeta').textContent = `Клас: ${className || '—'} • ${email}`;
         document.getElementById('ticketNumber').textContent = ticketId;
 
-        const qrEl = document.getElementById('ticketQr');
-        qrEl.innerHTML = '';
-        if (typeof QRCode !== 'undefined') {
-            new QRCode(qrEl, { text: JSON.stringify({ ticketId, fullName, email }), width: 96, height: 96 });
-        }
+       renderQrCode(document.getElementById('ticketQr'), JSON.stringify({ ticketId, fullName, email }));
         document.getElementById('ticketVerifyStatus').textContent = 'Дані надіслано у форму Readers. Перевірте появу рядка в таблиці.';
 
         authModal?.classList.remove('open');
